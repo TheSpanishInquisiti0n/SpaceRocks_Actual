@@ -1,47 +1,45 @@
 # SpaceRocks
 The (Proprietary) new software running everyones favorite retro arcade shooter SpaceRocks! (totally not an asteroids clone shhhhh)
 
+## Administrative Information
+
+For CSCI-4448/5558 Object Oriented Analysis and Design
+
+Authored entirely by Sam Shoemaker
+
+Code Interview: Tuesday, December 1 2026 at 11:00am on Zoom
+
+How to run: Run RunTest.java using Java 25, this project was coded using OpenJDK 25, but should theoretically also work on newer versions as well
+
 ## Project Description
  
-This project aims to be a Java based, OO extension of the arcade game Asteroids with
-added powerups and different types of obstacles. The player of this game will control a
-spaceship which can rotate, move around, and fire projectiles which will interact with
-the other objects (Asteroid variations) by breaking them up into smaller pieces until
-they are eventually destroyed. Any collision of the player's ship to an asteroid will
-kill the player and end the game with a score calculated using roughly
-(asteroidvar1*amountDestroyed + asteroidvar2*amountdestroyed2...). The game, much like
-its parent game, will increase in difficulty as time goes on by adding more and more
-asteroids to the screen at a time.
+This project is a Java based, OO extension of the arcade game Asteroids with added powerups and different types of enemies and powerups. The player of this game will control a spaceship which can rotate, move around, and fire projectiles which will interact with the other objects (Asteroid variations and UFOs) by breaking asteroids up into smaller pieces until they are eventually destroyed or killing UFOs. Any collision of the player's ship to an enemy will kill the player and end the game with a score calculated by point values associated with picking up powerups, killing enemies, and surviving. The game, much like its parent game, will increase in difficulty as time goes on by adding more and more enemies to the screen at a time. The objective is to ultimately reach a high score as this game does not have a set win condition.
  
 ## Key Features:
  
 - A player controlled ship with movement, rotation, and a shooting mechanics
 
-- Multiple types of asteroids with different behaviors and required damage to break / destroy
+- Asteroids that will break into 2 smaller child asteroids when destroyed. child asteroids will not break apart
 
 - UFOs that will appear periodically and shoot at the player
 
 - Collision between the ship and asteroids/ufos
 
-- Collision between the projectiles fired by the ship and the ``Enemy'' objects
+- Collision between the projectiles fired by the ship and the Enemy objects
 
-- Powerups that will increase damage, accuracy, number of shots fired at a time, etc.
+- Powerups that will increase enemy speed, teleport entities, change the shooting strategy of entities, and give shields.
 
 - A game class that will handle the main game logic loop much like the polymorphia class in HW2
 
 - Graphical interface in a window that gets opened through running the code
 
-    - This includes sub-interfaces, like a pause menu, settings, and a title screen
+    - This includes sub-interfaces, like a pause menu, settings, game over, controls, and a title screen
 
-- A scoring system based on the amount of points the player receives from shooting enemies
+- A scoring system based on the amount of points the player receives from shooting enemies, surviving, and picking up powerups
  
-This Project will, of course, be implemented using OO principles, with distinct classes
-representing the entities within the game, these will inherit from abstract classes when
-possible for concepts like an enemy, where all the UFO's and Asteroids will share at
-least some common logic.
+This Project was implemented using OO principles, with distinct classes representing the entities within the game, these inherit from abstract classes when possible for concepts like an enemy, where all the UFO's and Asteroids share at least some common logic.
 
-## Class Structure
-Final version, matches the code as of the end of the project
+## Class Structure Diagram
 
 ```mermaid
 ---
@@ -176,7 +174,9 @@ classDiagram
     Enemy <|-- Asteroid
     Enemy <|-- Ufo
 ```
-## Legend for Class Structure Diagram
+
+<details>
+<summary><h2>Legend for Class Structure Diagram</h2></summary>
 
 | Symbol | Name | Meaning in this diagram |
 |---|---|---|
@@ -193,7 +193,130 @@ classDiagram
 | `"*"` | Multiplicity: many | Zero or more instances on that side of the relationship. |
 | `: label` | Relationship label | Plain-text description of the relationship; doesn't change its meaning. |
 
-## Progress So Far (9/29)
+</details>
+
+## Game State Diagram
+
+a visual representation of the state pattern used via GameContext
+
+```mermaid
+stateDiagram-v2
+    direction LR
+
+    state "TitleState" as Title
+    state "ControlsState (how to play)" as Controls
+    state "PlayState" as Play
+    state "PauseState" as Pause
+    state "GameOverState" as GameOver
+
+    [*] --> Title : game launches
+    Title --> Play : Enter
+    Title --> Controls : C
+    Controls --> Title : Esc or Enter
+    Title --> [*] : Esc quits
+
+    Play --> Pause : Esc
+    Pause --> Play : Esc
+    Play --> GameOver : player dies
+
+    GameOver --> Play : R starts a new game
+    GameOver --> Title : Enter
+    GameOver --> [*] : Esc quits
+
+    note right of Pause
+        holds the same PlayState it paused,
+        so Esc resumes that game instead of
+        starting a new one
+    end note
+```
+<details>
+
+<summary><h2>Legend For Game State Diagram</h2></summary>
+
+- Solid Arrows: indicates the states that are reachable from any given state (1 way)
+
+- Dotted Lines: used to signify additional context for a specific state
+
+- Text on the Arrows: indicates the key/action required to make a change from one state to another
+
+- Solid Circle: The game lauching/program being run
+
+- Hollow Circle with Dot: The game ending/program terminating
+</details>
+
+## Design Patterns
+
+This project utilizes 5 design patterns, 1 of which is used twice. Another design pattern, the observer pattern is utilized as KeyListener in the Swing window, which does count as a design pattern, but since this comes included in Swing, I will not inlcude that in consideration since I did not write the pattern, I just used it. The design patters are as follows:
+
+- State - GameState
+
+- Factory - EntityFactory
+
+- Strategy (#1) - Firing Strategy
+
+- Strategy (#2) - PowerEffect
+
+- Template - update() and Entity hooks
+
+- Builder - Entity.Builder
+
+### State
+
+- GameState is the interface for this pattern, TitleState, GameOverState, PlayState, and PauseState, and ControlsState implement the interface. GameState takes a GameContext object in (which SpaceRocks implements). Each state is responsible for its own update(), draw(), and keyboard input. these states switch themselves using GameContext.setState() 
+
+### Factory
+
+- we really just need 1 factory for this entire program to handle all the entites. Introduce: EntityFactory (ooh, ahh). PlayState will ask Spawner, which will ask the factory for kind of everything. bullets? handled. enemies? you know it. powerups? have you not been listening to me? this ensures that all the spawn logic will be handled in one place which is nice. PlayState utilizes an instance of Spawner, which asks for enemies and powerups, and then feeds them to playstate using lists.
+
+### Strategy #1 and Strategy #2
+
+- the player's firing logic is the first strategy pattern. the FireStrategy interface has one method called fire(Entity, EntityFactory), the singleshot class spawns one bullet that shoots straight ahead, and triple shot spawns 3 with headings defined by the dev logs. Player.tryShoot() and Ufo.shootAt() both call shoot(factory) and then the firing strategy decides what bullets to spawn. this strategy is swappable at runtime
+
+- PowerEffect is the second strategy interface, it has 2 methods, apply(Entity e), which is whatever the powerup actually does to the player, and getColor() which returns the color of the effect to the entity with it. each PowerUp holds a PowerEffect that gets passed into its constructor, and EntityFactory.createPowerUp(effect) hands it through, so the PowerUp itself doesn't care what kind of powerup it is. each us of a powerup is the same PowerUp class with a different PowerEffect plugged in.
+
+### Template
+
+- PlayState.update() is the fixed algorithm, it runs once per frame, and the hook methods in Entity are the steps that each subclass fills in to complete the algorithm. there is a fixed order for the template which is as follows:
+
+- Steering
+
+- Movement and acting for every entity
+
+- player.update()
+
+- collisions
+
+- game over
+
+- survival point
+
+- dead entities
+
+the hooks are
+
+- willWrap()
+
+- update()
+
+- takehit()
+
+- canBeHit()
+
+- getPoints()
+
+- breakApart()
+
+- fireAt()
+
+- refreshTint
+
+### Builder
+
+- Entity.Builder was created from the need to not have 9000 constructors for entity based on every circumstance, the Entity constructor takes in a builder instead of the builder having a build method, and then the constructor reads the builders fields. this builder controls position, speed, heading, spin, hitbox radius, sprite, size, and the launching of enemies. otherwise very classic builder pattern, clean, effective, neato.
+
+<details>
+<summary><h2>Dev log 1 (9/29): Progress So Far </h2></summary>
+
 
 Do I want to write documentation? no. not really. should I because I dont know what the specifications of the final project will be? probably
 
@@ -260,9 +383,19 @@ This is the class I'm going to be using to just play the game out of a window in
 
 - I know we were talking about OpenGL for this, as you may have noticed, this does not use JOGL, this uses stuff out of the awt and swing libraries. can we change this? yes. should we make that decision soon? also yes. this is just like the "most basic" java window when I first opened up the google and asked it how I might go about doing this. it seems entirely possible to do the whole game using these imports but I dont have the knowledge about these libraries yet to fully realize what these are and aren't capable of
 
-## Dev Log (10/6): A Ship that Flies Around Your Screen
 
-Lord, okay. I've spent the better part of 16 hours coding past what we were at last time and I made some fun things, but I simply cannot stand writing documentation. It is currently 2:06am and I am god's highest soldier right now so let's knock this out before I realize I am writing this
+### Test Coverage Photo
+
+- replace this with the photo once I run coverage in IntelliJ. okay thank you kiss kiss
+
+
+</details>
+
+<details>
+<summary><h2>Dev Log 2 (10/6): A Ship that Flies Around Your Screen</h2></summary>
+
+
+Lord, okay. I've spent the better part of 16 hours coding past what we were at last time and I made some fun things, but I simply cannot stand writing documentation. It is currently 2:06am, so let's knock this out before I realize I am writing this
 
 ### New to the Family: States
 
@@ -418,83 +551,12 @@ Now running RunTest.java in your ide should pop out a window that you can pilot 
 
 okay and that should bring us up to speed. until next time.
 
-## Design Patterns
 
-Okay if you've seen the readme you know I like to go on and on to myself in here. As I am writing this, I am preparing for the mid-project review. My first step was to come back after a hiatus from working on this, look through it, and do some optimizations. these introduce some patterns and more stuff that we've been working on in class, so if reading this isn't exactly consistent with the rest of my writing, that's why.
+</details>
 
-### State (in progress)
+<details>
+<summary><h2>Dev Log 3 (11/27): Nyquil and Spite</h2></summary>
 
-- GameState is the interface for this pattern, TitleState, GameOverState, PlayState, and PauseState implement the interface. GameState takes a GameContext object in (which SpaceRocks implements). Each state is responsible for its own update(), draw(), and keyboard input. these states switch themselves using GameContext.setState() 
-
-### Factory (in progress)
-
-- Originally there were going to be more factories here but I realized we really just need 1 (right now) to handle all the entites . Introduce: EntityFactory (ooh, ahh). PlayState will ask the factory for kind of everything. bullets? handled. enemies? you know it. powerups? have you not been listening to me? this ensures that all the spawn logic will be handled in one place which is nice. bullets arent implemented right now so you wont see a createBullet() method just yet
-
-### Strategy (in progress)
-
-This is what I got so far:
-
-- PowerEffect is the strategy interface, it has one method, apply(Player p), which is whatever the powerup actually does to the player. each PowerUp holds a PowerEffect that gets passed into its constructor, and EntityFactory.createPowerUp(effect) hands it through, so the PowerUp itself doesn't care what kind of powerup it is. a speed boost and a rapid fire powerup are the same PowerUp class with a different PowerEffect plugged in, this means we dont need all the subclasses for powerup (yay)
-
-- the player's firing logic should also be swappable at runtime the same way, so powerups can change the bullet spray or speed or whatnot. still undecided on whether special enemies get the strategy treatment too or just become subclasses
-
-### Template (in progress)
-
-- I wrote into these into code before I knew what a template pattern was, but upon returning to this project it does qualify and so it is being mentioned for the mid-project review. Entity.update() fixes the order of movement (moves and then runs wrap()) by calling the abstract hook willWrap(). Player adds friction before it calls super.update() I'm sure that more of these will appear as the code progresses forward
-
-## To Do (Rough Estimate for Mid-Project Review)
-
-### Collisions and Game Over
-
-- [ ] Raise the default hitbox radius in Entity from 1 to roughly the sprite's size (around 12-15).
-- [ ] Spawn enemies at a random screen edge in EntityFactory so they don't start on top of the player.
-- [ ] Check player vs enemy collisions in PlayState.update() and switch to GameOverState on a hit.
-- [ ] Draw "GAME OVER", the final score, and restart/quit instructions in GameOverState.draw().
-- [ ] Make SpaceRocks.quit() actually close the game.
-
-### Shooting
-
-- [ ] Give Bullet a constructor that takes the player's position and heading and sets its velocity from them.
-- [ ] Draw bullets in Bullet.draw() using bullet.png or a small circle.
-- [ ] Kill bullets after a set number of frames or once they leave the screen.
-- [ ] Add a createBullet() method to EntityFactory.
-- [ ] Fire a bullet on spacebar in PlayState with a short cooldown between shots.
-- [ ] Check bullet vs enemy collisions and kill both on a hit.
-- [ ] Remove dead entities from the list each frame with entities.removeIf().
-
-### Scoring and Difficulty
-
-- [ ] Add a score to PlayState that goes up based on which kind of enemy was destroyed.
-- [ ] Draw the current score on screen during play.
-- [ ] Spawn more enemies over time so the game gets harder the longer you survive.
-
-### Enemies
-
-- [ ] Split asteroids into smaller pieces when shot until the smallest size is destroyed.
-- [ ] Give different asteroid types different health and point values.
-- [ ] Make UFOs appear periodically and shoot at the player.
-- [ ] Decide whether special enemies use the Strategy pattern or plain subclasses.
-
-### Power-ups
-
-- [ ] Write at least one concrete PowerEffect implementation, like a speed boost or rapid fire.
-- [ ] Change doPower() to doPower(Player p) and have it call powerEffect.apply(p).
-- [ ] Spawn power-ups occasionally and apply their effect when the player touches one.
-- [ ] Make the player's firing behavior swappable at runtime so power-ups can change shot spread or speed.
-- [ ] Crop Null.png or add a real power-up sprite so it isn't squashed down to 30x30.
-
-### Menus
-
-- [ ] Make PauseState hold the paused PlayState, draw it with a "PAUSED" overlay, and resume on Esc.
-- [ ] Add a pause key to PlayState.keyPressed() that switches to PauseState.
-- [ ] Build the settings screen mentioned in the Key Features tab at the top of the readme.
-
-### Cleanup and Tests
-
-- [ ] Write more tests as features get written, like bullets not wrapping, game over transitions, and pause/resume.
-- [ ] Load the window icon in GameWindow with getResource() so it actually shows up.
-
-## Dev Log 11/27
 
 Sam, Sam you had all semester to work on this! why isnt this more complete by now? you're gonna have to do this in a whole day now entirely dedicated to making this program work and run by Monday, thats simply irresponsible!
 
@@ -534,11 +596,11 @@ most powerups will also drop randomly in the game space at random intervals betw
 
 #### Enemy Spawns
 
-- asteroids only for the first minute, then UFOs will get the chance to spawn
+- asteroids only for the first 20 seconds, then UFOs will get the chance to spawn at a 50% rate
 
 - gonna aim for 2-5 enemies on the screen for the first 2 minutes and then every 30 seconds after that, add 1 to the upper and lower bounds of that number
 
-- powerups will start spawning after the first minute after playstate is entered
+- powerups will start spawning after the first 10 seconds after playstate is entered
 
 pause will interrupt all of these timers so you dont run the risk of pausing the game to go do something and then immediately getting absolutely flooded with shit when you unpause
 
@@ -577,3 +639,193 @@ pause will interrupt all of these timers so you dont run the risk of pausing the
 - asteroids will split into 2 children when shot, those 2 children will be given the same speed and headings 45 degrees above and below the heading of the parent asteroid. children asteroids will not break apart into more children
 
 - that should cover it
+
+</details>
+
+<details>
+<summary><h2>Dev Log 4 (11/28): A Finished Game (kinda)</h2></summary>
+
+Dang, it's really almost done, I honestly never thought that I would see the day where this project wasn't looming over my head. I still have a couple hours of work to do on this before it's something I'm confident to turn in. But for the sake of the argument, the game itself is done. I still need to write the rest of my tests and finish the readme after this, so t-minus however long that takes.
+
+In terms of progress, the last time we talked was more or less 2/3 of the finished product ago, does that mean anything? not really. I wrote most of this to keep myself up to date, and also the last time we talked was yesterday. I probably cant go method by method like the last couple of times, but I'm just gonna dump a whole bunch of information on you and you're gonna have to be really nice about it. Ready? No?
+
+### The Aforementioned Information Dump
+
+Where do I even start? the last time we were talking was pre-shooting. from a code standpoint theres no longer an individual file we can start from, Let me just retrace my steps
+
+### Entity Builder, Icon Change
+
+Coming back into this I remembered I was nilly dilly writing 9000 constructors at any given moment for entity, so I figured a builder class was probably due to make my life easier before we started on bullets. Entity got a builder, and with it methods to set its position, heading, velocity, rotation, hitbox, sprite, and size. theres also a method called launch which is the only weird one, it just sets the enemy velocity in a certain direction using some trig. we use this to construct any entity that isn't the player that needs to move because they'll never slow down. Pretty simple builder, nothing too crazy. All of the respective super calls, tests, and factory got updated accordingly, entityfactory gets a method called enemyBuilder which returns a builder loaded with a sprite and a random launch and a static variable called speed in the enemy class
+
+I also changed the logo on the swing window to the sprite for the asteroid with a black background, that involves a method called makeIcon in gamewindow that draws a rectangle and the sprite as a buffered image and feeds it to the window. neat
+
+### Sprite Changes 
+
+I rewrote sprite because I was taking a 1280x1800 file and squishing it down to fit into a 600x800 window like an absolute fool. I rewrote sprite to consider that PNGs have a transparent border that we dont need. Sprite now crops the extra off around the sprite, and then its size can then be defined as the length we want the longest side to be. each image is now shrunk once using pixel averaging instead of every time that it was being drawn, and then get stored in a cache for fast access. Each class that has a sprite then gets a static varable saying that preference
+
+### Hitbox Stuff (that's what the commit says)
+
+I decided to keep all the hitboxes as circles, it honestly wouldn't have been much harder for all the hitboxes to be custom, it just would have been a little tediuous. All of our dudes are also vaguely circle shaped, so something like a circle with 80% of the scale of the sprite works decent in pretty much every scenario. this isn't a competitive shooter, i'm not gonna treat it like one. I also wrote a method to show the hitboxes on the screen for debugging purposes, thats still in there if you want to take a peek
+
+also looking in here I added the game quit methods, pretty simple
+
+### Shooting (where it starts to actually get real)
+
+Okay unfortunately this has taken a little bit longer to do than I originally wanted between work, thanksgiving events, and general lack of motivation but I still want to explain everything here, so bullet points it is from now on, i figure thats apt talking about bullets
+
+- Bullet has on owner, bullet cannot hurt this owner
+
+- the bullet has a speed of 10 pixels/frame plus the speed of the entity that fired it, that way no entity can immediately outrun its own projectile
+
+- bullets have a lifetime, 60 frames (1 second), after that the bullet gets killed (despawned), bullets will also die the moment they leave the screen since they dont wrap. the objective here was to keep as little objects as possible on the screen at one time as to not lag anything
+
+- bullets will always be spwaned in at the front edge of the entity that fired them
+
+- EntityFactory got a method called create bullet, a factory is the only object that can spawn them in
+
+### Strategy Pattern for Firing
+
+- FireStrategy is an interface with 1 method called fire(shooter,factory) which returns a list of bullets
+
+- single shot is the first and default strategy, it shoots 1 bullet straight ahead of the entity with the 10px/frame+speed logic metioned above
+
+- Triple shot makes 3 bullets, 1 straight ahead, and 2 more 25 degrees away from the heading in each direction. spread can be controlled by SPREAD
+
+- both the player and Ufo will use these, so each entity gets set a default strategy, the difference with Asteroid is that the guy just doesn't use it
+
+### Back to Shooting
+
+- Player has a variable called FIRE_DELAY which is set default to 15 frames, meaning if you hold down the spacebar, the ship will fire 4x/second. a method called tryShoot handles this, and if the cooldown is not over, it returns List.of(), if the cooldown has been reached, it returns a list of the bullet being fired
+
+- there is a list called spawned, this handles the fact that you cant just add to entities while looping over the entities in update(), spawned gets filled with all the new objects that are created, and then dumps it in to entities at the end of update so everything shows up on the next frame
+
+- removeIf() is the method that handles which entities should be despawned, this got added here for bullet despawns, but really this logic is applicable for all entity death
+
+### Collisions and the Game Over State
+
+- Entity gets 2 more template strategy methods called takeHit() and canBeHit()
+
+- takeHit in entity just kills by default, but later in this process, the logic was updated to accomodate for the shield so that if you have one, takeHit will remove your shield. theres a period of invulnerability for player after the shield is removed but we'll get into that later
+
+- canBeHit() is set false by default, you're probably thinking that that seems counterintuitive, but player and enemy override this to return true, but powerups wont be able to be hit and so they just resort to that default logic
+
+- checkCollisions (I spelled it wrong in the files i think but its called correctly) handles bullet collisons and crashes between 2 entities
+
+- for bullet, a valid collision is when a bullet touches the first thing that can be hit and isn't the bullets owner. player is checked first here because your guy isn't in entities
+
+- for crashes, both the enemy and player get damaged/killed
+
+Game Over: 
+
+- if the player is dead after a valid collision, playstate switches to gameoverstate, passes the score accumulated, and returns early since running the rest of the logic at that point is useless
+
+- game over state is technically finished in the next commit, so I'll talk more after I finish this section
+
+Oh right, enemy spawning also got added in this commit
+
+- theres a method called enemyBuilder, that returns an Entity.Builder for an enemy that utilizes a random boolean to spawn it on one of the edges of the screen. this got added here for testing because otherwise the enemies would spawn right on you and the game would end after one frame
+
+### Game Over and Pause States
+
+- Fonts got a cool new method called drawCentered which essentially helps out in creating any menu screen after this point. theres an import called FontMetrics that measures the width of a string, and then centers it horizontally on the screen using that value
+
+- GameOverState got fleshed out, drawCentered helps out with the GAME OVER, and then all of the controls for the menu, R starts a new game from the game over screen, escape terminates the program, and enter sends you back to the home menu/title screen
+
+#### PauseState
+
+- pause state takes the instance of the game you're playing in its constructor, draws it first, and then overlays a transparent black square over the game along with the text for paused, and the key prompt to return to the game
+
+- pressing escape will just send you back to your in-progress game, I will say this was easier in practice than I thought it would be which I'm grateful for
+
+- PauseState also forwards keyReleased to the paused game, this handles the case where you pause while thrusting and then release the w key, but the ship would keep thrusting when you resume because it never got the memo
+
+- all the timers also stop in PauseState, update() never calls the PlayState's update(), so all of that logic gets suspended essentially by doing nothing
+
+- the easter egg exists on this screen, that's all I really care to mention here. dig through the code and you'll see what I'm talking about
+
+### Asteroid Splitting and Scoring
+
+- entity gets two more methods/hooks. getPoints() (0 by default) and breakApart(factory) which does nothing by default but handles the asteroids breaking into smaller pieces
+
+- breakApart(): a big asteroid overrides this and then returns two children from the EntityFactory, giving them headings 45 degrees on either side of the parent asteroids heading, this is controlled via SPLIT_ANGLE, speed is preserved, and the size of the child asteroids is half that of the parent. 
+
+- important note that ANY death will split an asteroid, including crashes. Ufo's can theoretically break apart an asteroid with their bullets, but thats left to random chance and happens very rarely
+
+- Points system: all of the point values from the last dev log hold. in practice, only the player's bullets have the capability to add to the score by checking !target.isAlive() meaning breaking a shield wont add any points, and Ufo bullet collisions dont do anything either
+
+- crahing into something does not give you any score, being a martyr is honorable, but the assumption is you didn't want to crash in the first place and so that isn't rewarded
+
+- you may notice that playstate holds a frames counter in a integer which seems like it could overflow. I did the calculations and that only happens if you run the program for a year and change, and i'll patch that when you show me that it's possible
+
+- the update order got changed for playstate, dead entities are rmoved before the new ones are added, so a newly made asteroid child cannot get swept up with a dead parent asteroid
+
+- The score now appears in the upper left corner of the screen, nothing too fancy, just more of what we've been seeing in terms of text
+
+### Spawning and Difficulty Scaling (Bread and Butter)
+
+- I added a new class called spawner, this can be seen through the view that it essentially formats all the methods and factory stuff to introduce enemies and powerups onto the play field. every time playstate calls its update method, it calls spawner.update, and spawner hands back to the game what it needs.
+
+Logic:
+
+- 2-5 enemies spawn at the start of the first two minutes, then +1 to both bounds every thirty seconds without an upper limit
+
+- if the amount of enemies on the window are below the minimum, it spawns new enemies every 2-4 seconds until the quota is reached. no enemies will spawn when the maximum amount of enemies are on the field
+
+- Child asteroids do count towards the limit, this doesn't break anything but the observant among us might realize that this could be exploited. for the sake of the argument I assumed that nobody is trying to minmax my school project and moved on
+
+- Ufo logic is based on a start timer and a chance. we dont want all the enemies to be either of any enemy, so we spawn all asteroids in at the beginning, and then after that point, the ufo has a 50% chance to spawn while an asteroid takes the other 50%
+
+- enemies will never be spawned within 150 pixels of the player, if one might be, it gets 10 chances to pick a new location, this is just a minor difficulty thing that tries to make the game more fair, we dont want you to die for just existing
+
+- the entityfactory random and the spawner random are the same random, therefore one random seed controls the whole game. this really means nothing except for the fact that we can use this for tests
+
+### UFO Aiming and Shooting
+
+- Entity gets a new hook called fireAt, it returns nothing on default, but playstate does call it on every entity on every frame. only ufo will override it, but theoretically if you wanted to make asteroids do something with it, you could.
+
+- ufo counts anywhere from 1.5 to 3 seconds and then shoots, it aims through its firing strategy (single or triple) using Math.atan2. this gives the angle from the ufo to the player, and then we tack on a random error of up to 10 degrees dictated by AIM_ERROR onto that value. we want our UFOs to feel like they know what theyre doing, but not too much
+
+- UFO's are also now drawn upright all the time, this makes their theta value their effective crosshair, they were spinning when they aimed, which was funny, but not something I wanted in the final product
+
+- everything that the Ufo's do goes through spawned as well
+
+### Power-Ups
+
+- PowerEffect (the interface) got a little bit of an update, apply now uses Entity instad of Player, it also gets a method called getColor() which is a decision I haven't mentioned yet. I said I was going to redraw all the specific sprites in each color and that was a lie. you can tint them using code because all the sprites are white by default anyways
+
+- Sprite.setTint() multiplies every pixel by the color, white stays white, and black stays black
+
+- I use bitshifts here because every pixel is an integery holding 4 bytes of information, if we pull each individual byte out we can edit each, and then pack them all back together
+
+- when you stack power effects, colors are in a priority queue, shield will get shown over triple shot will get shown over speed. 
+
+- ShieldEffect: blue, absorbs a hit, takeHit() will always look to take away a shield first, children asteroid will get shields too, even after the shield is removed on the parent asteroid. I used boolean to keep track of that information of if an asteroid had a shield
+
+- SpeedEffect: green, gives enemies a multipication of speed of 1.5 called BOOST. this powerup will not spawn natively in the window because player and enemies use different movement systems. children are fast too
+
+- TripleShotEffect: Red, sets firestrategy to tripleshot, these two strategy patterns work together here
+
+- TeleportEffect: purple, moves whoever touches the powerup to a random spot, this does not change entity color, nor can enemies spawn with this because it is not an effect that is continuous
+
+- powerups are spawned by the spawner class, and appear every 20-60 seconds, doPower(Entity) applies the effect and uses the pickup, killing the object on the screen
+
+- there is a grace period on the player when your shield breaks, you get one second to get your shit together, where your icon blinks. this allows the shield to actually be a shield, because if you crash into an enemy for more than 1 frame, which is almost always, then the shield is just a glorified aura. Enemies do not get a grace period because fuck em
+
+### Polishing Stuff
+
+- I added a controls screen, but thats just a game state and a wall of text, pretty shrimple, some new key commands to move between states. a lot of the same, SHOW_HITBOXES got turned to false, runtest got updated mildly, and some stale comments got removed
+
+- in testing, triple shot as a permanent power up was crazy overpowered, so theres a timer dictated by TRIPLE_SHOT_FRAMES that lasts 30 seconds, theres a box of text that appears below score to show how many seconds you have left using a methoc called getTripleShotSeconds, and then after it expires, you get a new singleshot firing strategy
+
+- One more thing, and then I am done. my dad told me it would be neat to have a little flame appear at the back of the sprite like in OG asteroids, and that seemed simple enough. WRONG! the correct code I would have had to change for that one was really convoluted and odd because the sprite would resize and move around the screen so here's the fix I came to in order to implement that:
+
+- dont resize the sprite, but in a jank way
+
+- how do we do that? glad you asked, the crop measures the long edge of the sprite, so we just abuse that, not as a bug, but as a feature lol. if you add 1 black pixel, which for all intents and purposes is invisible always to the sprite without the flame, and then resize the radius with the entity builder, the two sprites are the exact same size, then you can just use a boolean to figure out which sprite to draw based on your key presses. that makes it so that the sprite stays consistently sized the entire time. bingo.
+
+### And That's All Folks
+
+- the next time you see me will be in the code interview
+
+
+</details>

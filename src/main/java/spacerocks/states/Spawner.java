@@ -23,7 +23,7 @@ public class Spawner{
     public static final int RAMP_EVERY=30*SpaceRocks.FPS;
     //ufo delay and ufo chance to spawn
     public static final int UFO_START=20*SpaceRocks.FPS;
-    public static final double UFO_CHANCE=0.5;//0.3 normally
+    public static final double UFO_CHANCE=0.5;
     //delay between enemy spawns
     public static final int MIN_DELAY=2*SpaceRocks.FPS;
     public static final int MAX_DELAY=4*SpaceRocks.FPS;

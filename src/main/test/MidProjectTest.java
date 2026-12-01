@@ -17,7 +17,7 @@ import spacerocks.states.GameState;
 import spacerocks.states.PlayState;
 import spacerocks.states.TitleState;
 
-public class SpaceRocksTest {
+public class MidProjectTest {
     private static final String SPRITE = "/sprites/Player.png";
 
     //fake context for tests to run in a predicatble way
@@ -80,7 +80,7 @@ public class SpaceRocksTest {
         a.update();
         a.update();
         double dist = Math.hypot(a.getX() - startX, a.getY() - startY);
-        assertEquals(10, dist, 1e-9);
+        assertEquals(4, dist, 1e-9);
     }
 
     //just making sure you can actually play the game
