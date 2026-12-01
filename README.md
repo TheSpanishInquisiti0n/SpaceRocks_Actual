@@ -11,6 +11,8 @@ Code Interview: Tuesday, December 1 2026 at 11:00am on Zoom
 
 How to run: Run RunTest.java using Java 25, this project was coded using OpenJDK 25, but should theoretically also work on newer versions as well
 
+The contributors list on this repository might mark claude as a contributor, that is because I used it to transfer this repository over from the old copy after my group split, you will see that I am responsible for writing all the code.
+
 ## Project Description
  
 This project is a Java based, OO extension of the arcade game Asteroids with added powerups and different types of enemies and powerups. The player of this game will control a spaceship which can rotate, move around, and fire projectiles which will interact with the other objects (Asteroid variations and UFOs) by breaking asteroids up into smaller pieces until they are eventually destroyed or killing UFOs. Any collision of the player's ship to an enemy will kill the player and end the game with a score calculated by point values associated with picking up powerups, killing enemies, and surviving. The game, much like its parent game, will increase in difficulty as time goes on by adding more and more enemies to the screen at a time. The objective is to ultimately reach a high score as this game does not have a set win condition.
@@ -38,6 +40,11 @@ This project is a Java based, OO extension of the arcade game Asteroids with add
 - A scoring system based on the amount of points the player receives from shooting enemies, surviving, and picking up powerups
  
 This Project was implemented using OO principles, with distinct classes representing the entities within the game, these inherit from abstract classes when possible for concepts like an enemy, where all the UFO's and Asteroids share at least some common logic.
+
+
+## Test Coverage Photo
+
+![Test Coverage Screenshot](Tests.png)
 
 ## Class Structure Diagram
 
@@ -382,12 +389,6 @@ This is the class I'm going to be using to just play the game out of a window in
 #### One last thing then I'm done, promise
 
 - I know we were talking about OpenGL for this, as you may have noticed, this does not use JOGL, this uses stuff out of the awt and swing libraries. can we change this? yes. should we make that decision soon? also yes. this is just like the "most basic" java window when I first opened up the google and asked it how I might go about doing this. it seems entirely possible to do the whole game using these imports but I dont have the knowledge about these libraries yet to fully realize what these are and aren't capable of
-
-
-### Test Coverage Photo
-
-- replace this with the photo once I run coverage in IntelliJ. okay thank you kiss kiss
-
 
 </details>
 
